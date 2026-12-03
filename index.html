@@ -75,6 +75,7 @@
                 uid: userObj.uid || prev.uid || '',
                 displayName: userObj.displayName || prev.displayName || '名無しさん',
                 email: userObj.email || prev.email || '',
+                photoURL: userObj.photoURL || prev.photoURL || '',
                 firstLoginAt: prev.firstLoginAt || userObj.firstLoginAt || new Date().toISOString(),
                 lastLoginAt: userObj.lastLoginAt || new Date().toISOString()
             });
@@ -94,6 +95,7 @@
                     uid: userObj.uid || '',
                     displayName: userObj.displayName || '名無しさん',
                     email: userObj.email || '',
+                    photoURL: userObj.photoURL || (existing && existing.photoURL) || '',
                     firstLoginAt: (existing && existing.firstLoginAt) || userObj.firstLoginAt || new Date().toISOString(),
                     lastLoginAt: userObj.lastLoginAt || new Date().toISOString()
                 };
@@ -107,7 +109,11 @@
 
         window.switchTab = function(tabName) {
             if (window.isMonitorMode) return;
-            window.activeTab = (tabName === 'account') ? 'account' : 'board';
+            if (tabName === 'account' && !window.isAdminMode) {
+                window.activeTab = 'board';
+            } else {
+                window.activeTab = (tabName === 'account') ? 'account' : 'board';
+            }
 
             const boardView = document.getElementById('board-view');
             const accountView = document.getElementById('account-view');
@@ -198,7 +204,16 @@
                 if (typeof clearMonitorFocus === 'function') clearMonitorFocus();
                 if (headerEl) headerEl.classList.remove('hidden');
                 if (plusFab) plusFab.classList.remove('hidden');
-                if (bottomNav) bottomNav.classList.remove('hidden');
+
+                if (!window.isAdminMode && window.activeTab === 'account') {
+                    window.switchTab('board');
+                }
+
+                if (bottomNav) {
+                    if (window.isAdminMode) bottomNav.classList.remove('hidden');
+                    else bottomNav.classList.add('hidden');
+                }
+
                 if (boardControls) {
                     if (window.activeTab === 'account') boardControls.classList.add('hidden');
                     else boardControls.classList.remove('hidden');
@@ -274,7 +289,7 @@
             knownNoteSignatures = nextMap;
             isFirstNotesSnapshot = false;
 
-            if (window.isMonitorMode && changedOrNewIds.length > 0 && typeof spotlightNoteForMonitor === 'function') {
+            if (window.isMonitorMode && !window.isMonitorAuto && changedOrNewIds.length > 0 && typeof spotlightNoteForMonitor === 'function') {
                 spotlightNoteForMonitor(changedOrNewIds[0], 60000);
             }
         }
@@ -286,6 +301,7 @@
                     uid: window.currentUser.uid,
                     displayName: window.currentUser.displayName || '名無しさん',
                     email: window.currentUser.email || '',
+                    photoURL: window.currentUser.photoURL || '',
                     lastSeenAt: new Date().toISOString()
                 };
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'presence', window.currentUser.uid), payload, { merge: true });
@@ -377,6 +393,7 @@
                             mergedMap.set(k, {
                                 ...prev,
                                 ...d,
+                                photoURL: d.photoURL || prev.photoURL || '',
                                 firstLoginAt: prev.firstLoginAt || d.firstLoginAt || d.lastLoginAt || '',
                                 lastLoginAt: d.lastLoginAt || prev.lastLoginAt || ''
                             });
@@ -624,6 +641,14 @@
             }
         }
 
+        function renderAccountIconBadge(userObj) {
+            const name = userObj.displayName || 'G';
+            if (userObj.photoURL) {
+                return `<img src="${escapeHtml(userObj.photoURL)}" alt="" class="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0">`;
+            }
+            return `<span class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(name[0])}</span>`;
+        }
+
         window.renderAccountView = function() {
             const loginListEl = document.getElementById('logged-in-accounts-list');
             const loginCountEl = document.getElementById('logged-in-accounts-count');
@@ -633,63 +658,7 @@
 
             const selfKey = window.currentUser ? (window.currentUser.uid || window.currentUser.email || 'self') : '';
 
-            // 1. 一度でもGoogleアカウントでログインした人一覧
-            const loginMap = new Map();
-            (window.loggedInUsersData || []).forEach(u => {
-                const k = u.uid || u.email || u.id;
-                if (!k) return;
-                loginMap.set(k, u);
-            });
-            if (window.currentUser && selfKey) {
-                const prev = loginMap.get(selfKey) || {};
-                loginMap.set(selfKey, {
-                    ...prev,
-                    uid: window.currentUser.uid,
-                    displayName: window.currentUser.displayName || prev.displayName || '名無しさん',
-                    email: window.currentUser.email || prev.email || '',
-                    lastLoginAt: window.currentUser.lastLoginAt || prev.lastLoginAt || new Date().toISOString()
-                });
-            }
-
-            const loggedInList = Array.from(loginMap.values()).map(u => {
-                const uKey = u.uid || u.email || u.id;
-                return { ...u, isSelf: Boolean(selfKey && uKey === selfKey) };
-            });
-
-            loggedInList.sort((a, b) => {
-                if (a.isSelf && !b.isSelf) return -1;
-                if (!a.isSelf && b.isSelf) return 1;
-                return new Date(b.lastLoginAt || 0).getTime() - new Date(a.lastLoginAt || 0).getTime();
-            });
-
-            if (loginCountEl) {
-                loginCountEl.innerText = `${loggedInList.length} 人`;
-            }
-
-            if (loggedInList.length === 0) {
-                loginListEl.innerHTML = `
-                    <div class="py-8 text-center text-slate-400">
-                        <p class="text-xs">まだログインしたアカウントはありません</p>
-                    </div>
-                `;
-            } else {
-                loginListEl.innerHTML = loggedInList.map(u => `
-                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <div class="flex items-center space-x-1.5">
-                                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(u.displayName || '名無しさん')}</p>
-                                ${u.isSelf ? '<span class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full shrink-0">あなた</span>' : ''}
-                            </div>
-                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(u.email || '')}</p>
-                        </div>
-                        <span class="text-[11px] font-medium text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-xl shrink-0">
-                            ログイン済
-                        </span>
-                    </div>
-                `).join('');
-            }
-
-            // 2. いまログインしていて、いまこのボードを見ている人
+            // 1. いまログインしていて、いまこのボードを見ている人
             const nowMs = Date.now();
             const activeThresholdMs = 90 * 1000;
             const onlineMap = new Map();
@@ -710,20 +679,13 @@
                     uid: window.currentUser.uid,
                     displayName: window.currentUser.displayName || '名無しさん',
                     email: window.currentUser.email || '',
+                    photoURL: window.currentUser.photoURL || prevSelf.photoURL || '',
                     lastSeenAt: prevSelf.lastSeenAt || new Date().toISOString()
                 });
             }
 
-            const onlineList = Array.from(onlineMap.values()).map(u => {
-                const uKey = u.uid || u.id || u.email;
-                return { ...u, isSelf: Boolean(selfKey && uKey === selfKey) };
-            });
-
-            onlineList.sort((a, b) => {
-                if (a.isSelf && !b.isSelf) return -1;
-                if (!a.isSelf && b.isSelf) return 1;
-                return (a.displayName || '').localeCompare(b.displayName || '', 'ja');
-            });
+            const onlineList = Array.from(onlineMap.values());
+            onlineList.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'ja'));
 
             if (onlineCountEl) {
                 onlineCountEl.innerText = `${onlineList.length} 人`;
@@ -735,23 +697,86 @@
                         <p class="text-xs">いま見ているログイン中のアカウントはありません</p>
                     </div>
                 `;
+            } else {
+                onlineListEl.innerHTML = onlineList.map(u => `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(u.displayName || '名無しさん')}</p>
+                                ${renderAccountIconBadge(u)}
+                            </div>
+                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(u.email || '')}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 2. 一度でもGoogleアカウントでログインした人一覧
+            const loginMap = new Map();
+            (window.loggedInUsersData || []).forEach(u => {
+                const k = u.uid || u.email || u.id;
+                if (!k) return;
+                loginMap.set(k, u);
+            });
+            if (window.currentUser && selfKey) {
+                const prev = loginMap.get(selfKey) || {};
+                loginMap.set(selfKey, {
+                    ...prev,
+                    uid: window.currentUser.uid,
+                    displayName: window.currentUser.displayName || prev.displayName || '名無しさん',
+                    email: window.currentUser.email || prev.email || '',
+                    photoURL: window.currentUser.photoURL || prev.photoURL || '',
+                    lastLoginAt: window.currentUser.lastLoginAt || prev.lastLoginAt || new Date().toISOString()
+                });
+            }
+
+            const loggedInList = Array.from(loginMap.values()).map(u => {
+                const uKey = u.uid || u.email || u.id;
+                const onlineMatch = uKey ? onlineMap.get(uKey) : null;
+                return {
+                    ...u,
+                    photoURL: u.photoURL || (onlineMatch && onlineMatch.photoURL) || '',
+                    isOnline: Boolean(onlineMatch)
+                };
+            });
+
+            loggedInList.sort((a, b) => {
+                if (a.isOnline && !b.isOnline) return -1;
+                if (!a.isOnline && b.isOnline) return 1;
+                return new Date(b.lastLoginAt || 0).getTime() - new Date(a.lastLoginAt || 0).getTime();
+            });
+
+            if (loginCountEl) {
+                loginCountEl.innerText = `${loggedInList.length} 人`;
+            }
+
+            if (loggedInList.length === 0) {
+                loginListEl.innerHTML = `
+                    <div class="py-8 text-center text-slate-400">
+                        <p class="text-xs">まだログインしたアカウントはありません</p>
+                    </div>
+                `;
                 return;
             }
 
-            onlineListEl.innerHTML = onlineList.map(u => `
-                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="flex items-center space-x-1.5">
-                            <p class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(u.displayName || '名無しさん')}</p>
-                            ${u.isSelf ? '<span class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full shrink-0">あなた</span>' : ''}
+            loginListEl.innerHTML = loggedInList.map(u => {
+                const statusBadge = u.isOnline
+                    ? `<span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl shrink-0">オンライン</span>`
+                    : `<span class="text-[11px] font-medium text-slate-500 bg-slate-200/70 px-2.5 py-1 rounded-xl shrink-0">オフライン</span>`;
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(u.displayName || '名無しさん')}</p>
+                                ${renderAccountIconBadge(u)}
+                            </div>
+                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(u.email || '')}</p>
                         </div>
-                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(u.email || '')}</p>
+                        ${statusBadge}
                     </div>
-                    <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl shrink-0">
-                        閲覧中
-                    </span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         };
 
         window.toggleUserMenu = function() {
@@ -828,10 +853,6 @@
         .sticky-note {
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
             touch-action: none;
-            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .sticky-note.no-anim {
-            transition: none;
         }
         .interactive-btn {
             touch-action: manipulation;
@@ -902,7 +923,7 @@
     <!-- Board View -->
     <div id="board-view" class="w-full h-full relative">
         <div id="viewport" class="w-full h-full relative overflow-hidden canvas-bg">
-            <div id="canvas" class="absolute top-0 left-0 w-[5000px] h-[5000px] origin-top-left transition-transform duration-500 ease-out"></div>
+            <div id="canvas" class="absolute top-0 left-0 w-[5000px] h-[5000px] origin-top-left"></div>
         </div>
 
         <!-- Plus Button (下部タブバーの上・100%表示時のドット2個分=80px上に配置) -->
@@ -913,7 +934,7 @@
         </div>
     </div>
 
-    <!-- Account View -->
+    <!-- Account View (編集モード時のみ利用可能) -->
     <div id="account-view" class="w-full h-full hidden pt-20 pb-24 px-4 overflow-y-auto scrollable-list">
         <div class="max-w-xl mx-auto space-y-4">
             <!-- Sub-tab Bar: ログイン / オンライン -->
@@ -946,8 +967,8 @@
         </div>
     </div>
 
-    <!-- Bottom Tab Bar: ボード / アカウント -->
-    <nav id="bottom-tab-bar" class="fixed bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
+    <!-- Bottom Tab Bar: ボード / アカウント (編集モード時のみ表示) -->
+    <nav id="bottom-tab-bar" class="fixed bottom-3 left-3 right-3 z-30 hidden justify-center pointer-events-none">
         <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-3xl shadow-lg border border-slate-200 flex items-center w-full max-w-xs pointer-events-auto">
             <button id="tab-btn-board" type="button" onclick="switchTab('board')" class="flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white shadow-sm flex items-center justify-center transition interactive-btn">
                 <span>ボード</span>
@@ -1239,6 +1260,7 @@
                 monitorReturnTimeout = null;
             }
             monitorSpotlightNoteId = null;
+            updateMonitorHighlightClasses();
         }
 
         function spotlightNoteForMonitor(noteId, durationMs = 60000) {
@@ -1277,7 +1299,7 @@
             monitorReturnTimeout = setTimeout(() => {
                 monitorSpotlightNoteId = null;
                 updateMonitorHighlightClasses();
-                if (window.isMonitorMode) {
+                if (window.isMonitorMode && !window.isMonitorAuto) {
                     fitAllNotes(true);
                 }
             }, durationMs);
@@ -1324,7 +1346,7 @@
 
         function updateMonitorHighlightClasses() {
             document.querySelectorAll('.sticky-note').forEach(el => {
-                if (window.isMonitorMode && monitorSpotlightNoteId && el.id === `note-${monitorSpotlightNoteId}`) {
+                if (window.isMonitorMode && !window.isMonitorAuto && monitorSpotlightNoteId && el.id === `note-${monitorSpotlightNoteId}`) {
                     el.classList.add('ring-4', 'ring-indigo-600');
                 } else {
                     el.classList.remove('ring-4', 'ring-indigo-600');
@@ -1658,7 +1680,7 @@
             const canvas = document.getElementById('canvas');
             const viewport = document.getElementById('viewport');
 
-            canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+            canvas.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
             const zoomLabel = document.getElementById('zoom-level');
             if (zoomLabel) zoomLabel.innerText = Math.round(scale * 100) + '%';
 
@@ -1717,10 +1739,10 @@
                 const div = document.createElement('div');
                 div.id = `note-${note.id}`;
                 div.className = `absolute sticky-note w-[270px] rounded-2xl border ${colors.border} ${colors.bg} flex flex-col overflow-hidden shadow-lg`;
-                div.style.transform = `translate(${note.x}px, ${note.y}px)`;
+                div.style.transform = `translate3d(${note.x}px, ${note.y}px, 0)`;
                 div.style.minHeight = '180px';
 
-                if (window.isMonitorMode && monitorSpotlightNoteId === note.id) {
+                if (window.isMonitorMode && !window.isMonitorAuto && monitorSpotlightNoteId === note.id) {
                     div.classList.add('ring-4', 'ring-indigo-600');
                 }
 
@@ -1777,7 +1799,7 @@
                 canvas.appendChild(div);
             });
 
-            if ((!hasInitializedView && window.notesData.length > 0) || (window.isMonitorMode && !monitorSpotlightNoteId)) {
+            if ((!hasInitializedView && window.notesData.length > 0) || (window.isMonitorMode && !window.isMonitorAuto && !monitorSpotlightNoteId)) {
                 fitAllNotes(window.isMonitorMode);
             }
         }
@@ -2040,8 +2062,7 @@
                     targetNote.y = noteStartY + dy;
                     const el = document.getElementById(`note-${id}`);
                     if (el) {
-                        el.classList.add('no-anim');
-                        el.style.transform = `translate(${targetNote.x}px, ${targetNote.y}px)`;
+                        el.style.transform = `translate3d(${targetNote.x}px, ${targetNote.y}px, 0)`;
                     }
                 }
             };
@@ -2049,8 +2070,6 @@
             const upHandler = () => {
                 if (isDraggingNote && activeNoteId === id) {
                     isDraggingNote = false;
-                    const el = document.getElementById(`note-${id}`);
-                    if (el) el.classList.remove('no-anim');
                     if (didDragMove) {
                         const targetNote = window.notesData.find(n => n.id === id);
                         if (targetNote) saveNoteToDb(targetNote);
