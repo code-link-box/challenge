@@ -127,7 +127,7 @@
                 if (boardControls) boardControls.classList.add('hidden');
 
                 if (tabBoard) tabBoard.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center transition interactive-btn';
-                if (tabAccount) tabAccount.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white shadow-sm flex items-center justify-center transition interactive-btn';
+                if (tabAccount) tabAccount.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white flex items-center justify-center transition interactive-btn';
 
                 renderAccountView();
             } else {
@@ -135,7 +135,7 @@
                 if (boardView) boardView.classList.remove('hidden');
                 if (boardControls) boardControls.classList.remove('hidden');
 
-                if (tabBoard) tabBoard.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white shadow-sm flex items-center justify-center transition interactive-btn';
+                if (tabBoard) tabBoard.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white flex items-center justify-center transition interactive-btn';
                 if (tabAccount) tabAccount.className = 'flex-1 py-2.5 rounded-2xl text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center transition interactive-btn';
 
                 updateTransform();
@@ -151,11 +151,11 @@
 
             if (window.accountSubTab === 'online') {
                 if (subTabLogin) subTabLogin.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition interactive-btn';
-                if (subTabOnline) subTabOnline.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition interactive-btn';
+                if (subTabOnline) subTabOnline.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition interactive-btn';
                 if (panelLogin) panelLogin.classList.add('hidden');
                 if (panelOnline) panelOnline.classList.remove('hidden');
             } else {
-                if (subTabLogin) subTabLogin.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition interactive-btn';
+                if (subTabLogin) subTabLogin.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition interactive-btn';
                 if (subTabOnline) subTabOnline.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition interactive-btn';
                 if (panelOnline) panelOnline.classList.add('hidden');
                 if (panelLogin) panelLogin.classList.remove('hidden');
@@ -376,7 +376,6 @@
                     startPresenceSync();
                 }
 
-                // 一度でもGoogleログインしたアカウント一覧のリアルタイム同期
                 const loggedInColRef = collection(db, 'artifacts', appId, 'public', 'data', 'logged_in_users');
                 onSnapshot(loggedInColRef, (snapshot) => {
                     const mergedMap = new Map();
@@ -406,7 +405,6 @@
                     console.warn("Logged-in users sync warning:", error);
                 });
 
-                // いまログインしていて、いま見ているアカウント（在席）のリアルタイム同期
                 const presenceColRef = collection(db, 'artifacts', appId, 'public', 'data', 'presence');
                 onSnapshot(presenceColRef, (snapshot) => {
                     const users = [];
@@ -419,7 +417,6 @@
                     console.warn("Presence sync warning:", error);
                 });
 
-                // 付箋データのリアルタイム同期
                 const notesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'notes');
                 onSnapshot(notesColRef, (snapshot) => {
                     const notes = [];
@@ -437,7 +434,6 @@
                     fallbackToLocal();
                 });
 
-                // すべての変更・作成・削除履歴のリアルタイム同期
                 const logsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'audit_logs');
                 onSnapshot(logsColRef, (snapshot) => {
                     const mergedMap = new Map();
@@ -614,7 +610,7 @@
                         <button type="button" onclick="toggleUserMenu()" class="flex items-center space-x-2 focus:outline-none interactive-btn" title="${escapeHtml(window.currentUser.displayName || 'アカウント')}">
                             ${avatar}
                         </button>
-                        <div id="user-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 hidden z-50">
+                        <div id="user-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-2xl border border-slate-200 py-2 hidden z-50">
                             <div class="px-4 py-2 border-b border-slate-100">
                                 <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(window.currentUser.displayName || '名無しさん')}</p>
                                 <p class="text-[10px] text-slate-400 truncate">${escapeHtml(window.currentUser.email || '')}</p>
@@ -658,7 +654,6 @@
 
             const selfKey = window.currentUser ? (window.currentUser.uid || window.currentUser.email || 'self') : '';
 
-            // 1. いまログインしていて、いまこのボードを見ている人
             const nowMs = Date.now();
             const activeThresholdMs = 90 * 1000;
             const onlineMap = new Map();
@@ -711,7 +706,6 @@
                 `).join('');
             }
 
-            // 2. 一度でもGoogleアカウントでログインした人一覧
             const loginMap = new Map();
             (window.loggedInUsersData || []).forEach(u => {
                 const k = u.uid || u.email || u.id;
@@ -876,7 +870,7 @@
     <header id="main-header" class="absolute top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none gap-2">
         <!-- Title Box + History Button (編集モード時は常に表示) -->
         <div class="flex items-center gap-2 pointer-events-auto shrink-0">
-            <div class="bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-md border border-slate-200 flex items-center space-x-2.5 shrink-0">
+            <div class="bg-white/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-200 flex items-center space-x-2.5 shrink-0">
                 <div id="connection-indicator" class="w-3 h-3 rounded-full bg-amber-500 relative flex items-center justify-center shrink-0">
                     <div id="connection-ping" class="absolute w-full h-full rounded-full bg-emerald-400 animate-shockwave hidden"></div>
                 </div>
@@ -886,7 +880,7 @@
                 </div>
             </div>
 
-            <button id="admin-history-btn" type="button" onclick="openHistoryModal()" class="hidden px-3.5 py-2.5 bg-white/95 hover:bg-indigo-50 backdrop-blur-md text-slate-700 hover:text-indigo-600 rounded-2xl shadow-md border border-slate-200 text-xs font-bold transition active:scale-95 interactive-btn flex items-center space-x-1.5" title="すべての変更履歴を見る">
+            <button id="admin-history-btn" type="button" onclick="openHistoryModal()" class="hidden px-3.5 py-2.5 bg-white/95 hover:bg-indigo-50 backdrop-blur-md text-slate-700 hover:text-indigo-600 rounded-2xl border border-slate-200 text-xs font-bold transition active:scale-95 interactive-btn flex items-center space-x-1.5" title="すべての変更履歴を見る">
                 <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
                 <span>履歴</span>
             </button>
@@ -895,11 +889,11 @@
         <!-- Right Controls -->
         <div class="flex items-center gap-2 pointer-events-auto shrink-0">
             <div id="board-top-controls" class="flex items-center gap-2">
-                <button type="button" onclick="openSearchModal()" class="w-11 h-11 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-2xl shadow-md flex items-center justify-center transition interactive-btn" title="投稿を検索">
+                <button type="button" onclick="openSearchModal()" class="w-11 h-11 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-2xl flex items-center justify-center transition interactive-btn" title="投稿を検索">
                     <i class="fa-solid fa-magnifying-glass text-sm"></i>
                 </button>
 
-                <div class="bg-white/95 backdrop-blur-md px-2 py-1.5 rounded-2xl shadow-md border border-slate-200 flex items-center space-x-1">
+                <div class="bg-white/95 backdrop-blur-md px-2 py-1.5 rounded-2xl border border-slate-200 flex items-center space-x-1">
                     <button type="button" onclick="zoomIn()" class="w-8 h-8 rounded-xl hover:bg-indigo-50 text-indigo-600 flex items-center justify-center active:scale-95 transition interactive-btn" title="拡大">
                         <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
                     </button>
@@ -914,7 +908,7 @@
             </div>
 
             <!-- User Icon / Logout Control -->
-            <div id="user-icon-container" class="bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-md border border-slate-200 flex items-center">
+            <div id="user-icon-container" class="bg-white/95 backdrop-blur-md p-1 rounded-2xl border border-slate-200 flex items-center">
                 <!-- Dynamic Loaded -->
             </div>
         </div>
@@ -926,20 +920,19 @@
             <div id="canvas" class="absolute top-0 left-0 w-[5000px] h-[5000px] origin-top-left"></div>
         </div>
 
-        <!-- Plus Button (下部タブバーの上・100%表示時のドット2個分=80px上に配置) -->
+        <!-- Plus Button -->
         <div id="plus-button-container" class="fixed bottom-[148px] right-6 md:bottom-[152px] md:right-8 z-40">
-            <button type="button" onclick="handlePlusClick()" class="w-16 h-16 bg-indigo-600 hover:bg-indigo-700 active:scale-90 text-white rounded-full shadow-xl flex items-center justify-center text-2xl transition transform interactive-btn" title="新しい挑戦を書き込む">
+            <button type="button" onclick="handlePlusClick()" class="w-16 h-16 bg-indigo-600 hover:bg-indigo-700 active:scale-90 text-white rounded-full flex items-center justify-center text-2xl transition transform interactive-btn" title="新しい挑戦を書き込む">
                 <i class="fa-solid fa-plus"></i>
             </button>
         </div>
     </div>
 
-    <!-- Account View (編集モード時のみ利用可能) -->
+    <!-- Account View -->
     <div id="account-view" class="w-full h-full hidden pt-20 pb-24 px-4 overflow-y-auto scrollable-list">
         <div class="max-w-xl mx-auto space-y-4">
-            <!-- Sub-tab Bar: ログイン / オンライン -->
-            <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-slate-200 flex items-center">
-                <button id="subtab-btn-login" type="button" onclick="switchAccountSubTab('login')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition interactive-btn">
+            <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200 flex items-center">
+                <button id="subtab-btn-login" type="button" onclick="switchAccountSubTab('login')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition interactive-btn">
                     ログイン
                 </button>
                 <button id="subtab-btn-online" type="button" onclick="switchAccountSubTab('online')" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition interactive-btn">
@@ -947,8 +940,7 @@
                 </button>
             </div>
 
-            <!-- ログインパネル（一度でもGoogleログインした人一覧） -->
-            <div id="account-panel-login" class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 space-y-3">
+            <div id="account-panel-login" class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-slate-800 text-sm sm:text-base">ログインしたアカウント</h2>
                     <span id="logged-in-accounts-count" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">0 人</span>
@@ -956,8 +948,7 @@
                 <div id="logged-in-accounts-list" class="space-y-2 pt-1"></div>
             </div>
 
-            <!-- オンラインパネル（いまログインしていて、いま見ている人） -->
-            <div id="account-panel-online" class="hidden bg-white rounded-3xl shadow-md border border-slate-200 p-5 space-y-3">
+            <div id="account-panel-online" class="hidden bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-slate-800 text-sm sm:text-base">オンラインのアカウント</h2>
                     <span id="online-accounts-count" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">0 人</span>
@@ -967,10 +958,10 @@
         </div>
     </div>
 
-    <!-- Bottom Tab Bar: ボード / アカウント (編集モード時のみ表示) -->
+    <!-- Bottom Tab Bar -->
     <nav id="bottom-tab-bar" class="fixed bottom-3 left-3 right-3 z-30 hidden justify-center pointer-events-none">
-        <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-3xl shadow-lg border border-slate-200 flex items-center w-full max-w-xs pointer-events-auto">
-            <button id="tab-btn-board" type="button" onclick="switchTab('board')" class="flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white shadow-sm flex items-center justify-center transition interactive-btn">
+        <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-3xl border border-slate-200 flex items-center w-full max-w-xs pointer-events-auto">
+            <button id="tab-btn-board" type="button" onclick="switchTab('board')" class="flex-1 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white flex items-center justify-center transition interactive-btn">
                 <span>ボード</span>
             </button>
             <button id="tab-btn-account" type="button" onclick="switchTab('account')" class="flex-1 py-2.5 rounded-2xl text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center transition interactive-btn">
@@ -981,8 +972,8 @@
 
     <!-- Login Modal -->
     <div id="login-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-sm overflow-hidden transform scale-95 transition-transform duration-200 text-center p-6 space-y-4">
-            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-inner">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-sm overflow-hidden transform scale-95 transition-transform duration-200 text-center p-6 space-y-4">
+            <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl mx-auto flex items-center justify-center text-2xl">
                 <i class="fa-solid fa-user-check"></i>
             </div>
             <div class="space-y-1">
@@ -990,7 +981,7 @@
                 <p id="login-modal-desc" class="text-xs text-slate-500 leading-relaxed">付箋の閲覧・投稿・編集を行うにはGoogleアカウントでログインしてください。</p>
             </div>
             <div class="pt-1">
-                <button type="button" id="google-login-btn" onclick="googleLogin()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-md flex items-center justify-center space-x-3 transition active:scale-95 interactive-btn">
+                <button type="button" id="google-login-btn" onclick="googleLogin()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl flex items-center justify-center space-x-3 transition active:scale-95 interactive-btn">
                     <div class="bg-white p-1 rounded-full">
                         <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                     </div>
@@ -1000,9 +991,9 @@
         </div>
     </div>
 
-    <!-- History Modal (編集モード時のみ利用可能) -->
+    <!-- History Modal -->
     <div id="history-modal" onclick="if(event.target === this) closeHistoryModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg max-h-[84vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-lg max-h-[84vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
             <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center space-x-2">
                     <div class="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs">
@@ -1018,9 +1009,9 @@
         </div>
     </div>
 
-    <!-- History Detail Modal (履歴項目タップ時の詳細表示) -->
+    <!-- History Detail Modal -->
     <div id="history-detail-modal" onclick="if(event.target === this) closeHistoryDetailModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg max-h-[84vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-lg max-h-[84vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
             <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center space-x-2">
                     <div class="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs">
@@ -1038,7 +1029,7 @@
 
     <!-- Search Modal -->
     <div id="search-modal" onclick="if(event.target === this) closeSearchModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-lg max-h-[82vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
             <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center space-x-2">
                     <div class="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs">
@@ -1089,7 +1080,7 @@
 
     <!-- Note Modal -->
     <div id="note-modal" onclick="if(event.target === this) closeModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-200">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-200">
             <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                 <h3 id="modal-title-text" class="font-bold text-slate-800 text-base">新しい挑戦を書き込む</h3>
                 <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center interactive-btn">
@@ -1139,18 +1130,18 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">付箋の色</label>
                     <div class="flex items-center justify-between px-2">
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="yellow" checked class="sr-only peer"><div class="w-9 h-9 rounded-full bg-amber-200 border-2 border-transparent peer-checked:border-indigo-600 shadow-sm transition"></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="pink" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-rose-200 border-2 border-transparent peer-checked:border-indigo-600 shadow-sm transition"></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="blue" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-sky-200 border-2 border-transparent peer-checked:border-indigo-600 shadow-sm transition"></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="green" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-emerald-200 border-2 border-transparent peer-checked:border-indigo-600 shadow-sm transition"></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="purple" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-purple-200 border-2 border-transparent peer-checked:border-indigo-600 shadow-sm transition"></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="note-color" value="white" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-white border-2 border-slate-300 peer-checked:border-indigo-600 shadow-sm transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="yellow" checked class="sr-only peer"><div class="w-9 h-9 rounded-full bg-amber-200 border-2 border-transparent peer-checked:border-indigo-600 transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="pink" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-rose-200 border-2 border-transparent peer-checked:border-indigo-600 transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="blue" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-sky-200 border-2 border-transparent peer-checked:border-indigo-600 transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="green" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-emerald-200 border-2 border-transparent peer-checked:border-indigo-600 transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="purple" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-purple-200 border-2 border-transparent peer-checked:border-indigo-600 transition"></div></label>
+                        <label class="cursor-pointer"><input type="radio" name="note-color" value="white" class="sr-only peer"><div class="w-9 h-9 rounded-full bg-white border-2 border-slate-300 peer-checked:border-indigo-600 transition"></div></label>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-end space-x-3 pt-2">
                     <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 interactive-btn">キャンセル</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md interactive-btn">ボードに貼る</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white interactive-btn">ボードに貼る</button>
                 </div>
             </form>
         </div>
@@ -1158,7 +1149,7 @@
 
     <!-- Admin Note Detail Modal -->
     <div id="admin-detail-modal" onclick="if(event.target === this) closeAdminDetailModal()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
-        <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
+        <div class="bg-white rounded-3xl border border-slate-100 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-200">
             <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between shrink-0">
                 <div class="flex items-center space-x-2">
                     <div class="w-7 h-7 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs">
@@ -1410,7 +1401,7 @@
                 }
 
                 return `
-                    <div onclick="openHistoryDetailModal('${log.id}')" class="p-3.5 rounded-2xl border ${colors.border} ${colors.bg} cursor-pointer hover:shadow-md active:scale-[0.99] transition flex items-center justify-between gap-3">
+                    <div onclick="openHistoryDetailModal('${log.id}')" class="p-3.5 rounded-2xl border ${colors.border} ${colors.bg} cursor-pointer hover:bg-black/5 active:scale-[0.99] transition flex items-center justify-between gap-3">
                         <div class="flex items-center space-x-2.5 min-w-0">
                             ${badgeHtml}
                             <div class="min-w-0">
@@ -1490,7 +1481,7 @@
 
             const canRestore = (log.action === 'delete' || log.action === 'edit') && (beforeSnap || afterSnap);
             const restoreBtnHtml = canRestore ? `
-                <button type="button" onclick="restoreNoteFromLog('${log.id}')" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-2xl shadow-sm transition active:scale-95 interactive-btn">
+                <button type="button" onclick="restoreNoteFromLog('${log.id}')" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-2xl transition active:scale-95 interactive-btn">
                     この付箋をボードに復元する
                 </button>
             ` : '';
@@ -1738,7 +1729,7 @@
                 const colors = colorMap[note.color] || colorMap.yellow;
                 const div = document.createElement('div');
                 div.id = `note-${note.id}`;
-                div.className = `absolute sticky-note w-[270px] rounded-2xl border ${colors.border} ${colors.bg} flex flex-col overflow-hidden shadow-lg`;
+                div.className = `absolute sticky-note w-[270px] rounded-2xl border ${colors.border} ${colors.bg} flex flex-col overflow-hidden`;
                 div.style.transform = `translate3d(${note.x}px, ${note.y}px, 0)`;
                 div.style.minHeight = '180px';
 
@@ -1835,7 +1826,7 @@
             container.innerHTML = `
                 <div class="space-y-4">
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center space-x-3">
-                        ${note.userPhoto ? `<img src="${note.userPhoto}" class="w-12 h-12 rounded-full object-cover border border-slate-200 shadow-sm">` : `<div class="w-12 h-12 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">U</div>`}
+                        ${note.userPhoto ? `<img src="${note.userPhoto}" class="w-12 h-12 rounded-full object-cover border border-slate-200">` : `<div class="w-12 h-12 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-lg">U</div>`}
                         <div>
                             <p class="text-xs text-slate-400">投稿ユーザー</p>
                             <p class="font-bold text-slate-800 text-sm">${escapeHtml(noteUserNameStr)} <span class="text-[10px] text-slate-400 font-normal">(${escapeHtml(note.userEmail || 'ID: ' + note.creatorId)})</span></p>
@@ -1978,7 +1969,7 @@
             listContainer.innerHTML = filteredNotes.map(note => {
                 const colors = colorMap[note.color] || colorMap.yellow;
                 return `
-                    <div onclick="jumpToNote('${note.id}')" class="p-3.5 rounded-2xl border ${colors.border} ${colors.bg} cursor-pointer hover:shadow-md active:scale-[0.99] transition">
+                    <div onclick="jumpToNote('${note.id}')" class="p-3.5 rounded-2xl border ${colors.border} ${colors.bg} cursor-pointer hover:bg-black/5 active:scale-[0.99] transition">
                         <div class="flex items-center justify-between gap-2 mb-1.5">
                             <div class="flex items-center space-x-2 truncate">
                                 <span class="w-2.5 h-2.5 rounded-full ${colors.accent} shrink-0"></span>
