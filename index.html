@@ -62,9 +62,18 @@
         window.onlineUsersData = [];
         window.currentUser = null;
 
-        function upsertLocalLoggedInUser(userObj) {
+        async function registerGlobalLoggedInUser(userObj) {
             if (!userObj || (!userObj.uid && !userObj.email)) return;
             const key = userObj.uid || userObj.email;
+            const payload = {
+                uid: userObj.uid || '',
+                displayName: userObj.displayName || '名無しさん',
+                email: userObj.email || '',
+                photoURL: userObj.photoURL || '',
+                lastLoginAt: new Date().toISOString()
+            };
+
+            // ローカルに即時反映
             const map = new Map();
             (window.loggedInUsersData || []).forEach(u => {
                 const k = u.uid || u.email;
@@ -72,35 +81,23 @@
             });
             const prev = map.get(key) || {};
             map.set(key, {
-                uid: userObj.uid || prev.uid || '',
-                displayName: userObj.displayName || prev.displayName || '名無しさん',
-                email: userObj.email || prev.email || '',
-                photoURL: userObj.photoURL || prev.photoURL || '',
-                firstLoginAt: prev.firstLoginAt || userObj.firstLoginAt || new Date().toISOString(),
-                lastLoginAt: userObj.lastLoginAt || new Date().toISOString()
+                ...prev,
+                ...payload,
+                photoURL: payload.photoURL || prev.photoURL || '',
+                firstLoginAt: prev.firstLoginAt || payload.lastLoginAt
             });
             window.loggedInUsersData = Array.from(map.values());
             localStorage.setItem('freeboard_logged_in_users', JSON.stringify(window.loggedInUsersData));
-        }
-
-        async function recordLoggedInUser(userObj) {
-            if (!userObj || (!userObj.uid && !userObj.email)) return;
-            upsertLocalLoggedInUser(userObj);
             if (typeof renderAccountView === 'function') renderAccountView();
 
+            // Firestoreへ同期
             if (isFirebaseConnected && db) {
                 const docId = userObj.uid || encodeURIComponent(userObj.email);
-                const existing = (window.loggedInUsersData || []).find(u => (u.uid || u.email) === (userObj.uid || userObj.email));
-                const payload = {
-                    uid: userObj.uid || '',
-                    displayName: userObj.displayName || '名無しさん',
-                    email: userObj.email || '',
-                    photoURL: userObj.photoURL || (existing && existing.photoURL) || '',
-                    firstLoginAt: (existing && existing.firstLoginAt) || userObj.firstLoginAt || new Date().toISOString(),
-                    lastLoginAt: userObj.lastLoginAt || new Date().toISOString()
-                };
                 try {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'logged_in_users', docId), payload, { merge: true });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'logged_in_users', docId), {
+                        ...payload,
+                        firstLoginAt: prev.firstLoginAt || payload.lastLoginAt
+                    }, { merge: true });
                 } catch (e) {
                     console.warn("Logged-in user sync warning:", e);
                 }
@@ -372,10 +369,11 @@
                 isFirebaseConnected = true;
                 updateConnectionIndicator(true);
                 if (window.currentUser) {
-                    await recordLoggedInUser(window.currentUser);
+                    await registerGlobalLoggedInUser(window.currentUser);
                     startPresenceSync();
                 }
 
+                // 一度でもログインしたアカウント一覧のリアルタイム同期
                 const loggedInColRef = collection(db, 'artifacts', appId, 'public', 'data', 'logged_in_users');
                 onSnapshot(loggedInColRef, (snapshot) => {
                     const mergedMap = new Map();
@@ -405,6 +403,7 @@
                     console.warn("Logged-in users sync warning:", error);
                 });
 
+                // オンライン（在席）ユーザーのリアルタイム同期
                 const presenceColRef = collection(db, 'artifacts', appId, 'public', 'data', 'presence');
                 onSnapshot(presenceColRef, (snapshot) => {
                     const users = [];
@@ -507,7 +506,7 @@
             };
             window.myCreatorId = user.uid;
 
-            await recordLoggedInUser(window.currentUser);
+            await registerGlobalLoggedInUser(window.currentUser);
             updateUserIconUI();
             closeLoginModal();
             window.applyModeUI();
@@ -654,6 +653,7 @@
 
             const selfKey = window.currentUser ? (window.currentUser.uid || window.currentUser.email || 'self') : '';
 
+            // 1. オンラインユーザー判定（過去90秒以内にハートbeatがあった人）
             const nowMs = Date.now();
             const activeThresholdMs = 90 * 1000;
             const onlineMap = new Map();
@@ -667,6 +667,7 @@
                 }
             });
 
+            // 自分自身がログイン中で表示中の場合もオンラインに含める
             if (window.currentUser && selfKey && document.visibilityState !== 'hidden') {
                 const prevSelf = onlineMap.get(selfKey) || {};
                 onlineMap.set(selfKey, {
@@ -689,7 +690,7 @@
             if (onlineList.length === 0) {
                 onlineListEl.innerHTML = `
                     <div class="py-8 text-center text-slate-400">
-                        <p class="text-xs">いま見ているログイン中のアカウントはありません</p>
+                        <p class="text-xs">いまボードを開いている人はいません</p>
                     </div>
                 `;
             } else {
@@ -706,6 +707,7 @@
                 `).join('');
             }
 
+            // 2. これまでにログインしたことがあるすべてのアカウント一覧
             const loginMap = new Map();
             (window.loggedInUsersData || []).forEach(u => {
                 const k = u.uid || u.email || u.id;
@@ -747,7 +749,7 @@
             if (loggedInList.length === 0) {
                 loginListEl.innerHTML = `
                     <div class="py-8 text-center text-slate-400">
-                        <p class="text-xs">まだログインしたアカウントはありません</p>
+                        <p class="text-xs">まだ誰もログインしていません</p>
                     </div>
                 `;
                 return;
@@ -933,7 +935,7 @@
         <div class="max-w-xl mx-auto space-y-4">
             <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200 flex items-center">
                 <button id="subtab-btn-login" type="button" onclick="switchAccountSubTab('login')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition interactive-btn">
-                    ログイン
+                    ログインしたアカウント
                 </button>
                 <button id="subtab-btn-online" type="button" onclick="switchAccountSubTab('online')" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 transition interactive-btn">
                     オンライン
@@ -942,7 +944,7 @@
 
             <div id="account-panel-login" class="bg-white rounded-3xl border border-slate-200 p-5 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h2 class="font-bold text-slate-800 text-sm sm:text-base">ログインしたアカウント</h2>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base">ログインしたアカウント一覧</h2>
                     <span id="logged-in-accounts-count" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">0 人</span>
                 </div>
                 <div id="logged-in-accounts-list" class="space-y-2 pt-1"></div>
